@@ -1,12 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
-import { getAgent, getTasks, type Agent, type Task } from '../api';
+import { getAgent, getTasks, getAgentStats, getAgentMemory, type Agent, type Task, type AgentStats, type MemoryEntry } from '../api';
 import { useWebSocket } from '../hooks/useWebSocket';
 
 const statusColors: Record<string, string> = {
   idle: 'bg-green-500',
   working: 'bg-yellow-500',
   offline: 'bg-red-500',
+};
+
+const layerLabels: Record<string, string> = {
+  identity: 'Identity',
+  knowledge: 'Knowledge',
+  daily_log: 'Daily Log',
+  stats: 'Stats',
+};
+
+const layerColors: Record<string, string> = {
+  identity: 'bg-purple-900 text-purple-300',
+  knowledge: 'bg-blue-900 text-blue-300',
+  daily_log: 'bg-yellow-900 text-yellow-300',
+  stats: 'bg-green-900 text-green-300',
 };
 
 export default function AgentDetail() {
@@ -21,6 +35,16 @@ export default function AgentDetail() {
     queryFn: () => getTasks({ assigned_to: id! }),
     enabled: !!id,
   });
+  const { data: stats } = useQuery({
+    queryKey: ['agent-stats', id],
+    queryFn: () => getAgentStats(id!),
+    enabled: !!id,
+  });
+  const { data: memories = [] } = useQuery({
+    queryKey: ['agent-memory', id],
+    queryFn: () => getAgentMemory(id!),
+    enabled: !!id,
+  });
 
   useWebSocket((msg: unknown) => {
     const { event } = msg as { event: string };
@@ -29,7 +53,6 @@ export default function AgentDetail() {
 
   if (!agent) return <div className="text-gray-500">Loading...</div>;
 
-  const completedTasks = tasks.filter((t: Task) => t.status === 'completed');
   const activeTasks = tasks.filter((t: Task) => ['in_progress', 'assigned'].includes(t.status));
 
   return (
@@ -80,28 +103,36 @@ export default function AgentDetail() {
         {/* Stats */}
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
           <h2 className="text-sm font-semibold text-gray-400 mb-3">Stats</h2>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-400">Total Tasks</span>
-              <span>{tasks.length}</span>
+          {stats ? (
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Total Assigned</span>
+                <span>{stats.total_assigned}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Completed</span>
+                <span>{stats.completed}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Failed</span>
+                <span>{stats.failed}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Success Rate</span>
+                <span>{stats.success_rate}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Reports Submitted</span>
+                <span>{stats.reports_submitted}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Tasks Created</span>
+                <span>{stats.tasks_created}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Completed</span>
-              <span>{completedTasks.length}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Active</span>
-              <span>{activeTasks.length}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Success Rate</span>
-              <span>
-                {tasks.length > 0
-                  ? Math.round((completedTasks.length / tasks.length) * 100)
-                  : 0}%
-              </span>
-            </div>
-          </div>
+          ) : (
+            <div className="text-sm text-gray-500">Loading stats...</div>
+          )}
         </div>
       </div>
 
@@ -123,6 +154,31 @@ export default function AgentDetail() {
           </div>
         </div>
       )}
+
+      {/* Memory */}
+      <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+        <h2 className="text-sm font-semibold text-gray-400 mb-3">
+          Memory ({memories.length})
+        </h2>
+        {memories.length === 0 ? (
+          <div className="text-sm text-gray-500">No memory entries yet.</div>
+        ) : (
+          <div className="space-y-3">
+            {memories.map((m: MemoryEntry) => (
+              <div key={m.id} className="border-l-2 border-gray-700 pl-3">
+                <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                  <span className={`px-1.5 py-0.5 rounded ${layerColors[m.layer]}`}>
+                    {layerLabels[m.layer]}
+                  </span>
+                  <span>{m.file_path}</span>
+                  <span>{new Date(m.created_at).toLocaleString()}</span>
+                </div>
+                <div className="text-sm whitespace-pre-wrap">{m.content}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Task History */}
       <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">

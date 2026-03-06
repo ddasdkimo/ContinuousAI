@@ -48,6 +48,28 @@ export const getReports = (taskId: string) => request<Report[]>(`/tasks/${taskId
 export const createReport = (taskId: string, data: ReportCreateInput) =>
   request<Report>(`/tasks/${taskId}/reports`, { method: 'POST', body: JSON.stringify(data) });
 
+// Memory
+export const getMemory = (params?: Record<string, string>) => {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+  return request<MemoryEntry[]>(`/memory${qs}`);
+};
+export const getAgentMemory = (agentId: string, layer?: string) => {
+  const params: Record<string, string> = { agent_id: agentId };
+  if (layer) params.layer = layer;
+  const qs = '?' + new URLSearchParams(params).toString();
+  return request<MemoryEntry[]>(`/memory${qs}`);
+};
+
+// Knowledge
+export const getKnowledge = () => request<Knowledge[]>('/knowledge');
+export const getKnowledgeEntry = (id: string) => request<Knowledge>(`/knowledge/${id}`);
+export const createKnowledge = (data: KnowledgeCreateInput) =>
+  request<Knowledge>('/knowledge', { method: 'POST', body: JSON.stringify(data) });
+
+// Stats
+export const getOverviewStats = () => request<OverviewStats>('/stats/overview');
+export const getAgentStats = (id: string) => request<AgentStats>(`/stats/agents/${id}`);
+
 // Types
 export interface Agent {
   id: string;
@@ -113,4 +135,47 @@ export interface Report {
 export interface ReportCreateInput {
   content: string;
   report_type?: string;
+}
+
+export interface MemoryEntry {
+  id: string;
+  agent_id: string;
+  layer: 'identity' | 'knowledge' | 'daily_log' | 'stats';
+  content: string;
+  file_path: string;
+  created_at: string;
+}
+
+export interface Knowledge {
+  id: string;
+  title: string;
+  content: string;
+  contributed_by: string;
+  created_at: string;
+}
+
+export interface KnowledgeCreateInput {
+  title: string;
+  content: string;
+}
+
+export interface OverviewStats {
+  agents_total: number;
+  agents_online: number;
+  tasks_total: number;
+  tasks_by_status: Record<string, number>;
+}
+
+export interface AgentStats {
+  agent_id: string;
+  agent_name: string;
+  role: string;
+  is_master: boolean;
+  tasks_by_status: Record<string, number>;
+  total_assigned: number;
+  completed: number;
+  failed: number;
+  success_rate: number;
+  reports_submitted: number;
+  tasks_created: number;
 }

@@ -5,6 +5,7 @@ import TaskBoard from './pages/TaskBoard';
 import TaskDetail from './pages/TaskDetail';
 import AgentList from './pages/AgentList';
 import AgentDetail from './pages/AgentDetail';
+import KnowledgeBase from './pages/KnowledgeBase';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchInterval: 10000 } },
@@ -14,6 +15,7 @@ const navLinks = [
   { to: '/', label: 'Dashboard' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/agents', label: 'Agents' },
+  { to: '/knowledge', label: 'Knowledge' },
 ];
 
 export default function App() {
@@ -45,6 +47,7 @@ export default function App() {
               <Route path="/tasks/:id" element={<TaskDetail />} />
               <Route path="/agents" element={<AgentList />} />
               <Route path="/agents/:id" element={<AgentDetail />} />
+              <Route path="/knowledge" element={<KnowledgeBase />} />
             </Routes>
           </main>
         </div>

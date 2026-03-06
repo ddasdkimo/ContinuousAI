@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { getAgents, getTasks, type Agent, type Task } from '../api';
+import { getAgents, getTasks, getOverviewStats, type Agent, type Task, type OverviewStats } from '../api';
 import { useWebSocket } from '../hooks/useWebSocket';
 
 const statusColors: Record<string, string> = {
@@ -24,22 +24,28 @@ export default function Dashboard() {
     queryKey: ['tasks'],
     queryFn: () => getTasks({ top_level_only: 'true' }),
   });
+  const { data: stats, refetch: refetchStats } = useQuery({
+    queryKey: ['overview-stats'],
+    queryFn: getOverviewStats,
+  });
 
   useWebSocket((msg: unknown) => {
     const { event } = msg as { event: string };
-    if (event?.startsWith('agent:')) refetchAgents();
-    if (event?.startsWith('task:')) refetchTasks();
+    if (event?.startsWith('agent:')) { refetchAgents(); refetchStats(); }
+    if (event?.startsWith('task:')) { refetchTasks(); refetchStats(); }
   });
 
-  const counts = tasks.reduce(
-    (acc, t) => ({ ...acc, [t.status]: (acc[t.status] || 0) + 1 }),
-    {} as Record<string, number>,
-  );
+  const counts = stats?.tasks_by_status || {};
+  const onlineAgents = agents.filter((a: Agent) => a.status !== 'offline').length;
 
   return (
     <div className="space-y-8">
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+          <div className="text-2xl font-bold">{stats?.agents_total || 0}</div>
+          <div className="text-sm text-gray-400">Agents ({onlineAgents} online)</div>
+        </div>
         {['pending', 'in_progress', 'review', 'completed'].map((s) => (
           <div key={s} className="bg-gray-900 border border-gray-800 rounded-lg p-4">
             <div className="text-2xl font-bold">{counts[s] || 0}</div>
