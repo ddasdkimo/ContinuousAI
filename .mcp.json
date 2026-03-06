@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "continuous-ai": {
+      "command": "python3",
+      "args": ["mcp_server.py"],
+      "cwd": "/Users/davidyang/code/2026/ContinuousAI"
+    }
+  }
+}
