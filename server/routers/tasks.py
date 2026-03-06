@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from auth.token import get_current_agent
+from auth.token import get_current_agent, get_optional_agent
 from database import get_db
 from models.agent import Agent, AgentStatus
 from models.task import Task, TaskStatus
@@ -31,7 +31,7 @@ def task_to_response(task: Task) -> dict:
 @router.post("", response_model=TaskResponse)
 async def create_task(
     data: TaskCreate,
-    agent: Agent = Depends(get_current_agent),
+    agent: Agent | None = Depends(get_optional_agent),
     db: AsyncSession = Depends(get_db),
 ):
     task = Task(
@@ -41,7 +41,7 @@ async def create_task(
         tags=data.tags,
         estimated_difficulty=data.estimated_difficulty,
         parent_id=data.parent_id,
-        created_by=agent.id,
+        created_by=agent.id if agent else None,
     )
     db.add(task)
     await db.commit()

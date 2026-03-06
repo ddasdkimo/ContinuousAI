@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import engine
 from models.base import Base
 from routers import agents, reports, tasks, ws
+from routers import memory, knowledge, stats
 
 
 @asynccontextmanager
@@ -28,6 +29,9 @@ app.add_middleware(
 app.include_router(agents.router)
 app.include_router(tasks.router)
 app.include_router(reports.router)
+app.include_router(memory.router)
+app.include_router(knowledge.router)
+app.include_router(stats.router)
 app.include_router(ws.router)
 
 

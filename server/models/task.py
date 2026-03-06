@@ -63,7 +63,7 @@ class Task(Base, UUIDMixin, TimestampMixin):
     )
 
     parent = relationship("Task", remote_side="Task.id", back_populates="children")
-    children = relationship("Task", back_populates="parent")
+    children = relationship("Task", back_populates="parent", lazy="selectin")
     creator = relationship("Agent", back_populates="created_tasks", foreign_keys=[created_by])
     assignee = relationship("Agent", back_populates="tasks", foreign_keys=[assigned_to])
     reports = relationship("Report", back_populates="task")

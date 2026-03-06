@@ -5,6 +5,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from models.agent import AgentStatus, AgentType
+from models.memory import MemoryLayer
 from models.report import ReportType
 from models.task import TaskDifficulty, TaskPriority, TaskStatus
 
@@ -102,6 +103,52 @@ class ReportResponse(BaseModel):
     agent_id: uuid.UUID
     content: str
     report_type: ReportType
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# --- Memory ---
+
+class MemoryCreate(BaseModel):
+    layer: MemoryLayer
+    content: str
+    file_path: str
+
+
+class MemoryUpdate(BaseModel):
+    content: Optional[str] = None
+    file_path: Optional[str] = None
+
+
+class MemoryResponse(BaseModel):
+    id: uuid.UUID
+    agent_id: uuid.UUID
+    layer: MemoryLayer
+    content: str
+    file_path: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# --- SharedKnowledge ---
+
+class KnowledgeCreate(BaseModel):
+    title: str
+    content: str
+
+
+class KnowledgeUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+
+
+class KnowledgeResponse(BaseModel):
+    id: uuid.UUID
+    title: str
+    content: str
+    contributed_by: uuid.UUID
     created_at: datetime
 
     model_config = {"from_attributes": True}

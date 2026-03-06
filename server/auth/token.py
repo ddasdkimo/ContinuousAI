@@ -13,6 +13,7 @@ from models.agent import Agent
 
 ALGORITHM = "HS256"
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 
 def create_access_token(agent_id: uuid.UUID) -> str:
@@ -50,6 +51,20 @@ async def get_current_agent(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Agent not found"
         )
     return agent
+
+
+async def get_optional_agent(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security),
+    db: AsyncSession = Depends(get_db),
+) -> Agent | None:
+    if credentials is None:
+        return None
+    try:
+        agent_id = verify_token(credentials.credentials)
+    except HTTPException:
+        return None
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
+    return result.scalar_one_or_none()
 
 
 async def require_master(agent: Agent = Depends(get_current_agent)) -> Agent:
