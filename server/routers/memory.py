@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from auth.token import get_current_agent
+from auth.token import get_current_agent, get_optional_agent
 from database import get_db
 from models.agent import Agent
 from models.memory import MemoryEntry, MemoryLayer
@@ -36,11 +36,13 @@ async def create_memory(
 async def list_memory(
     agent_id: Optional[uuid.UUID] = None,
     layer: Optional[MemoryLayer] = None,
-    agent: Agent = Depends(get_current_agent),
+    agent: Agent | None = Depends(get_optional_agent),
     db: AsyncSession = Depends(get_db),
 ):
     query = select(MemoryEntry)
-    target_id = agent_id if agent_id else agent.id
+    target_id = agent_id if agent_id else (agent.id if agent else None)
+    if target_id is None:
+        raise HTTPException(status_code=400, detail="agent_id is required when not authenticated")
     query = query.where(MemoryEntry.agent_id == target_id)
     if layer:
         query = query.where(MemoryEntry.layer == layer)

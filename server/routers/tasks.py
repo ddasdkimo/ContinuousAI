@@ -59,7 +59,9 @@ async def list_tasks(
     top_level_only: bool = Query(False),
     db: AsyncSession = Depends(get_db),
 ):
-    query = select(Task).options(selectinload(Task.children))
+    query = select(Task).options(
+        selectinload(Task.children).selectinload(Task.children)
+    )
     if status:
         query = query.where(Task.status == status)
     if assigned_to:
